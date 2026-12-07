@@ -31,6 +31,9 @@ class GamepadCamera(
         fun release(button: Pointer.Button)
         fun moveBy(dx: Int, dy: Int)
         fun moveTo(x: Int, y: Int)
+
+        /** Pointer mode turned on or off, so the app can keep the cursor shown while the stick is the mouse. */
+        fun pointerModeChanged(on: Boolean) {}
     }
 
     enum class Look { UP, RIGHT, DOWN, LEFT }
@@ -49,6 +52,7 @@ class GamepadCamera(
     private var held: Pointer.Button? = null
     private var timer: Timer? = null
     private var zoomAccumulator = 0f
+    private var reportedPointerMode = false
 
     /** Set when the addon has a menu open: the right stick drives the pointer, A and B stay with the addon. */
     var addonPointer = false
@@ -122,6 +126,10 @@ class GamepadCamera(
     }
 
     private fun update() {
+        if (pointerMode != reportedPointerMode) {
+            reportedPointerMode = pointerMode
+            sink.pointerModeChanged(reportedPointerMode)
+        }
         val desired = desiredButton()
         if (held != desired) {
             held?.let { sink.release(it) }

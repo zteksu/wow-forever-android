@@ -5,6 +5,8 @@ import android.content.Context
 import android.graphics.Color
 import android.os.Build
 import android.os.Environment
+import android.os.Handler
+import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
 import android.view.Display
@@ -558,7 +560,8 @@ fun XServerScreen(
     }
     fun shouldShowMouseCursor(): Boolean {
         return !container.isDisableMouseInput &&
-            (!container.isTouchscreenMode || currentGestureConfig.showCursorInTouchscreenMode)
+            (!container.isTouchscreenMode || currentGestureConfig.showCursorInTouchscreenMode) &&
+            xServerView?.getxServer()?.isCursorAutoHidden != true
     }
     fun applyMouseCursorVisibility() {
         xServerView?.renderer?.setCursorVisible(shouldShowMouseCursor())
@@ -1531,6 +1534,7 @@ fun XServerScreen(
         } else {
             var handled = false
             if (isGamepad) {
+                xServerView!!.getxServer().noteGamepadInput()
                 val winHandler = xServerView!!.getxServer().winHandler
                 if (it.event.action == KeyEvent.ACTION_DOWN && it.event.repeatCount == 0 &&
                     ControllerManager.getInstance().noteGamepadButton(it.event.device.id)
@@ -1587,6 +1591,7 @@ fun XServerScreen(
         } else {
             var handled = false
             if (isGamepad && it.event != null) {
+                xServerView!!.getxServer().noteGamepadInput()
                 val winHandler = xServerView!!.getxServer().winHandler
                 ControllerManager.getInstance().noteGamepadActivity(it.event)
                 val assignedSlot = ControllerManager.getInstance().getSlotForDevice(it.event.device.id)
@@ -1919,6 +1924,8 @@ fun XServerScreen(
                     }
                 }
                 getxServer().renderer = renderer
+                // Gamepad input hides the cursor, pointer input shows it again (#107).
+                getxServer().setCursorAutoHideListener { Handler(Looper.getMainLooper()).post { applyMouseCursorVisibility() } }
                 PluviaApp.touchpadView = TouchpadView(context, getxServer(), PrefManager.getBoolean("capture_pointer_on_external_mouse", true))
                 PluviaApp.touchpadView?.setMoveCursorToTouchpoint(PrefManager.getBoolean("move_cursor_to_touchpoint", false))
 

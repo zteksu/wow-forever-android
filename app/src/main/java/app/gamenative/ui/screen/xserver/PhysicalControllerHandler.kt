@@ -79,13 +79,24 @@ class PhysicalControllerHandler(
             object : GamepadCamera.Sink {
                 override val width get() = server.screenInfo.width.toInt()
                 override val height get() = server.screenInfo.height.toInt()
-                override fun press(button: Pointer.Button) = server.injectPointerButtonPress(button)
-                override fun release(button: Pointer.Button) = server.injectPointerButtonRelease(button)
-                override fun moveBy(dx: Int, dy: Int) = server.injectPointerMoveDelta(dx, dy)
-                override fun moveTo(x: Int, y: Int) = server.injectPointerMove(x, y)
+                override fun press(button: Pointer.Button) = inject { server.injectPointerButtonPress(button) }
+                override fun release(button: Pointer.Button) = inject { server.injectPointerButtonRelease(button) }
+                override fun moveBy(dx: Int, dy: Int) = inject { server.injectPointerMoveDelta(dx, dy) }
+                override fun moveTo(x: Int, y: Int) = inject { server.injectPointerMove(x, y) }
+                override fun pointerModeChanged(on: Boolean) = server.setGamepadPointerActive(on)
+
+                // Pointer mode moves a visible cursor; camera look is gamepad input, so it mustn't show the cursor.
+                private fun inject(injection: () -> Unit) {
+                    if (camera?.pointerMode == true) injection() else server.injectForGamepad(injection)
+                }
             },
             speed = { profile?.cursorSpeed ?: 1f },
         )
+    }
+
+    init {
+        // A new camera starts out of pointer mode; don't inherit a previous handler's pointer-mode hold.
+        xServer?.setGamepadPointerActive(false)
     }
     private val heldBumpers = mutableSetOf<Int>()
 
