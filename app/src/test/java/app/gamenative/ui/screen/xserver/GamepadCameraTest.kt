@@ -14,12 +14,24 @@ class GamepadCameraTest {
         override fun release(button: Pointer.Button) { log += "release $button" }
         override fun moveBy(dx: Int, dy: Int) { log += "by $dx,$dy" }
         override fun moveTo(x: Int, y: Int) { log += "to $x,$y" }
+        val pointerModes = mutableListOf<Boolean>()
+        override fun pointerModeChanged(on: Boolean) { pointerModes += on }
     }
 
     private val sink = FakeSink()
     private val camera = GamepadCamera(sink, autoTick = false)
 
     private fun take(): List<String> = sink.log.toList().also { sink.log.clear() }
+
+    @Test
+    fun pointerModeChangesAreReportedOnce() {
+        camera.manualPointer = true
+        camera.addonPointer = true
+        camera.togglePointer()
+        camera.addonPointer = true
+        camera.reset()
+        assertEquals(listOf(true, false, true, false), sink.pointerModes)
+    }
 
     @Test
     fun lookingTurnsWithARightButtonDragFromTheReticle() {
